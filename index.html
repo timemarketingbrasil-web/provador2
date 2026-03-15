@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset='utf-8' />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://appstatic.jeeliz.com/faceFilter/jeelizFaceFilter.js"></script>
+    <style>
+        body { margin: 0; font-family: sans-serif; background: #000; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        #container { position: relative; width: 100%; max-width: 450px; aspect-ratio: 1/1; background: #111; border-radius: 20px; overflow: hidden; }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #btn-start { position: absolute; z-index: 100; padding: 15px 30px; background: #2ecc71; color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .controls { width: 100%; padding: 15px; background: white; color: black; text-align: center; }
+        .btn-m { padding: 8px 15px; border-radius: 20px; border: 1px solid #ddd; cursor: pointer; margin: 5px; font-weight: bold; }
+        .active { background: #000; color: #fff; }
+        .dot { width: 30px; height: 30px; border-radius: 50%; display: inline-block; margin: 5px; cursor: pointer; border: 2px solid #eee; }
+    </style>
+</head>
+<body>
+
+    <div id="container">
+        <button id="btn-start" onclick="init()">CLIQUE PARA INICIAR CÂMERA</button>
+        <canvas id='jeeFaceFilterCanvas'></canvas>
+        <canvas id='glassesCanvas'></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="group">
+            <button id="f" class="btn-m active" onclick="change('fem')">Feminino</button>
+            <button id="m" class="btn-m" onclick="change('masc')">Masculino</button>
+        </div>
+        <div class="colors">
+            <div class="dot" style="background:#4a90e2" onclick="setL('rgba(74,144,226,0.4)')"></div>
+            <div class="dot" style="background:#50c878" onclick="setL('rgba(80,200,120,0.4)')"></div>
+            <div class="dot" style="background:#9b59b6" onclick="setL('rgba(155,89,182,0.4)')"></div>
+            <div class="dot" style="background:#7f8c8d" onclick="setL('rgba(127,140,141,0.5)')"></div>
+            <div class="dot" style="background:#8b4513" onclick="setL('rgba(139,69,19,0.4)')"></div>
+        </div>
+    </div>
+
+    <script>
+        let ctx, gC, imgG = new Image(), lC = 'none';
+        const urls = {
+            fem: 'https://static.wixstatic.com/media/83b060_8d5a144017cb4cf4b6078d002eb55c6c~mv2.png',
+            masc: 'https://static.wixstatic.com/media/83b060_7f05c556c4ab40629ce029807fd6ac2f~mv2.png'
+        };
+
+        function init() {
+            document.getElementById('btn-start').style.display = 'none';
+            gC = document.getElementById('glassesCanvas');
+            ctx = gC.getContext('2d');
+            imgG.src = urls.fem;
+
+            JEEFACEFILTERAPI.init({
+                canvasId: 'jeeFaceFilterCanvas',
+                NNCPath: 'https://appstatic.jeeliz.com/faceFilter/',
+                callbackReady: function(err, spec) {
+                    if (err) { alert("Câmera bloqueada. Certifique-se de dar permissão no navegador."); return; }
+                    gC.width = spec.canvasElement.width;
+                    gC.height = spec.canvasElement.height;
+                },
+                callbackTrack: function(state) {
+                    ctx.clearRect(0, 0, gC.width, gC.height);
+                    if (state.detected > 0.8) {
+                        const w = state.s * gC.width * 1.8;
+                        const h = w * (imgG.height / imgG.width);
+                        const x = (state.x * 0.5 + 0.5) * gC.width - w / 2;
+                        const y = (-state.y * 0.5 + 0.5) * gC.height - h / 2;
+
+                        if (lC !== 'none') {
+                            ctx.fillStyle = lC;
+                            ctx.beginPath();
+                            ctx.roundRect(x + w*0.15, y + h*0.25, w*0.7, h*0.45, [15]);
+                            ctx.fill();
+                        }
+                        ctx.drawImage(imgG, x, y, w, h);
+                    }
+                }
+            });
+        }
+
+        function change(m) {
+            imgG.src = urls[m];
+            document.getElementById('f').className = m==='fem'?'btn-m active':'btn-m';
+            document.getElementById('m').className = m==='masc'?'btn-m active':'btn-m';
+        }
+        function setL(c) { lC = c; }
+    </script>
+</body>
+</html>
